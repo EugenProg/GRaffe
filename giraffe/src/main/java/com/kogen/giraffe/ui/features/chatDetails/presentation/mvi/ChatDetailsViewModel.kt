@@ -4,9 +4,11 @@ import com.kogen.androidarc.mvi.BaseMviViewModel
 import com.kogen.giraffe.ui.common.presentation.AudioPlayer
 import com.kogen.giraffe.ui.features.chatDetails.domain.useCases.LoadChatDetailsUseCase
 import kz.evko.kogen_di.annotations.KoGenViewModel
+import com.kogen.androidunit.annotations.KoGenUnit
 
 /** ViewModel for the chat details screen: streams the selected chat's details and drives voice-message playback. */
 @KoGenViewModel
+@KoGenUnit
 internal class ChatDetailsViewModel(
     private val loadChatDetailsUseCase: LoadChatDetailsUseCase,
     private val audioPlayer: AudioPlayer,

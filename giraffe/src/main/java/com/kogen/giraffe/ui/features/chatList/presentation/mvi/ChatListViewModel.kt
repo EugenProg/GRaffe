@@ -9,12 +9,14 @@ import com.kogen.giraffe.ui.features.restCallList.domain.useCases.DeleteRestCall
 import com.kogen.giraffe.ui.features.restCallList.domain.useCases.LoadRestCallListUseCase
 import kotlinx.coroutines.flow.combine
 import kz.evko.kogen_di.annotations.KoGenViewModel
+import com.kogen.androidunit.annotations.KoGenUnit
 
 /**
  * ViewModel for the unified call list screen: merges the gRPC and REST logs into one
  * timestamp-sorted [GiraffeLogEntry] feed and handles multi-select deletion across both.
  */
 @KoGenViewModel
+@KoGenUnit
 internal class ChatListViewModel(
     val loadChatListUseCase: LoadChatListUseCase,
     val loadRestCallListUseCase: LoadRestCallListUseCase,

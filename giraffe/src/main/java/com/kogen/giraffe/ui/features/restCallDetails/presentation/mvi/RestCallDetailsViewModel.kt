@@ -4,9 +4,11 @@ import com.kogen.androidarc.mvi.BaseMviViewModel
 import com.kogen.giraffe.ui.common.presentation.AudioPlayer
 import com.kogen.giraffe.ui.features.restCallDetails.domain.useCases.LoadRestCallDetailsUseCase
 import kz.evko.kogen_di.annotations.KoGenViewModel
+import com.kogen.androidunit.annotations.KoGenUnit
 
 /** ViewModel for the REST call details screen: streams the selected call's details and drives voice-message playback - the HTTP counterpart to [com.kogen.giraffe.ui.features.chatDetails.presentation.mvi.ChatDetailsViewModel]. */
 @KoGenViewModel
+@KoGenUnit
 internal class RestCallDetailsViewModel(
     private val loadRestCallDetailsUseCase: LoadRestCallDetailsUseCase,
     private val audioPlayer: AudioPlayer,

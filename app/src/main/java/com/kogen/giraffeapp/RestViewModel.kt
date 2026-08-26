@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kz.evko.kogen_di.annotations.KoGenViewModel
+import com.kogen.androidunit.annotations.KoGenUnit
 
 data class RestLogEntry(
     val timestamp: Long,
@@ -35,6 +36,7 @@ data class RestUiState(
  * duplicating a screen per stack.
  */
 @KoGenViewModel
+@KoGenUnit
 class RestViewModel(
     private val retrofitRestClient: RetrofitRestClient,
     private val ktorRestClient: KtorRestClient,

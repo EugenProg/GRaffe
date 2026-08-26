@@ -1,19 +1,14 @@
 package com.kogen.giraffe.ui.features.restCallDetails.presentation.mvi
 
-import android.util.Log
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kogen.giraffe.ui.common.domain.models.GiraffeChatStatus
 import com.kogen.giraffe.ui.common.domain.models.GiraffeRestCall
 import com.kogen.giraffe.ui.common.presentation.AudioPlaybackState
 import com.kogen.giraffe.ui.common.presentation.AudioPlayer
 import com.kogen.giraffe.ui.features.restCallDetails.domain.useCases.LoadRestCallDetailsUseCase
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,132 +17,104 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class RestCallDetailsViewModelTest {
+internal class RestCallDetailsViewModelTest : AbstractRestCallDetailsViewModelTest() {
 
-    private val dispatcher = UnconfinedTestDispatcher()
-    private val restCallDetailsFlow = MutableStateFlow<GiraffeRestCall?>(null)
     private val audioState = MutableStateFlow(AudioPlaybackState())
-
-    private val loadRestCallDetailsUseCase = mockk<LoadRestCallDetailsUseCase>(relaxed = true) {
-        every { restCallDetails } returns restCallDetailsFlow
-    }
-    private val audioPlayer = mockk<AudioPlayer>(relaxed = true) {
+    override val audioPlayer: AudioPlayer = mockk(relaxed = true) {
         every { state } returns audioState
     }
 
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(dispatcher)
-        mockkStatic(Log::class)
-        every { Log.d(any(), any()) } returns 0
-    }
-
-    @After
-    fun tearDown() {
-        unmockkStatic(Log::class)
-        Dispatchers.resetMain()
-    }
-
-    private fun viewModel() = RestCallDetailsViewModel(loadRestCallDetailsUseCase, audioPlayer)
-
-    private fun call(id: String) = GiraffeRestCall(
-        id = id,
-        url = "host/path",
-        httpMethod = "GET",
-        timestamp = 1L,
-        status = GiraffeChatStatus.Ok,
-        httpStatusCode = 200,
-        headers = emptyList(),
-        messages = emptyList(),
-    )
-
     @Test
-    fun `mirrors the use case's call and the audio player's playback state`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        restCallDetailsFlow.value = call("call-1")
-        assertThat(vm.state.value.call?.id).isEqualTo("call-1")
-
-        audioState.value = AudioPlaybackState(filePath = "a.wav", isPlaying = true)
-        assertThat(vm.state.value.audioPlayback.filePath).isEqualTo("a.wav")
-        assertThat(vm.state.value.audioPlayback.isPlaying).isTrue()
+    fun `starts on the Request tab with both header drawers closed`() {
+        assertThat(viewModel.state.value.selectedTab).isEqualTo(RestCallTab.Request)
+        assertThat(viewModel.state.value.showRequestHeaders).isFalse()
+        assertThat(viewModel.state.value.showResponseHeaders).isFalse()
     }
 
-    @Test
-    fun `starts on the Request tab with both header drawers closed`() = runTest(dispatcher) {
-        val vm = viewModel()
+    override fun createSelectTab() = RestCallDetailsAction.SelectTab(RestCallTab.Response)
 
-        assertThat(vm.state.value.selectedTab).isEqualTo(RestCallTab.Request)
-        assertThat(vm.state.value.showRequestHeaders).isFalse()
-        assertThat(vm.state.value.showResponseHeaders).isFalse()
+    override suspend fun verifySelectTab(state: RestCallDetailsState) {
+        assertThat(state.selectedTab).isEqualTo(RestCallTab.Response)
     }
 
-    @Test
-    fun `SelectTab switches the selected tab`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.dispatch(RestCallDetailsAction.SelectTab(RestCallTab.Response))
-
-        assertThat(vm.state.value.selectedTab).isEqualTo(RestCallTab.Response)
+    override suspend fun verifyShowRequestHeaders(state: RestCallDetailsState) {
+        assertThat(state.showRequestHeaders).isTrue()
+        assertThat(state.showResponseHeaders).isFalse()
     }
 
-    @Test
-    fun `ShowRequestHeaders and HideRequestHeaders toggle only the request drawer`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.dispatch(RestCallDetailsAction.ShowRequestHeaders)
-        assertThat(vm.state.value.showRequestHeaders).isTrue()
-        assertThat(vm.state.value.showResponseHeaders).isFalse()
-
-        vm.dispatch(RestCallDetailsAction.HideRequestHeaders)
-        assertThat(vm.state.value.showRequestHeaders).isFalse()
+    override fun arrangeHideRequestHeaders() {
+        viewModel.dispatch(RestCallDetailsAction.ShowRequestHeaders)
     }
 
-    @Test
-    fun `ShowResponseHeaders and HideResponseHeaders toggle only the response drawer`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.dispatch(RestCallDetailsAction.ShowResponseHeaders)
-        assertThat(vm.state.value.showResponseHeaders).isTrue()
-        assertThat(vm.state.value.showRequestHeaders).isFalse()
-
-        vm.dispatch(RestCallDetailsAction.HideResponseHeaders)
-        assertThat(vm.state.value.showResponseHeaders).isFalse()
+    override suspend fun verifyHideRequestHeaders(state: RestCallDetailsState) {
+        assertThat(state.showRequestHeaders).isFalse()
     }
 
-    @Test
-    fun `NavigateBack emits the NavigateBack effect`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.effects.test {
-            vm.dispatch(RestCallDetailsAction.NavigateBack)
-            assertThat(awaitItem()).isEqualTo(RestCallDetailsEffect.NavigateBack)
-        }
+    override suspend fun verifyShowResponseHeaders(state: RestCallDetailsState) {
+        assertThat(state.showResponseHeaders).isTrue()
+        assertThat(state.showRequestHeaders).isFalse()
     }
 
-    @Test
-    fun `PlayAudio starts playback for a file that is not currently playing`() = runTest(dispatcher) {
-        val vm = viewModel()
+    override fun arrangeHideResponseHeaders() {
+        viewModel.dispatch(RestCallDetailsAction.ShowResponseHeaders)
+    }
 
-        vm.dispatch(RestCallDetailsAction.PlayAudio("a.wav"))
+    override suspend fun verifyHideResponseHeaders(state: RestCallDetailsState) {
+        assertThat(state.showResponseHeaders).isFalse()
+    }
 
+    override suspend fun verifyNavigateBack(state: RestCallDetailsState) {
+        assertThat(awaitEffect()).isEqualTo(RestCallDetailsEffect.NavigateBack)
+    }
+
+    // Not currently playing anything - the base scenario. The other two PlayAudio branches
+    // (already playing the same file / a different one) need their own audioPlayback setup per
+    // scenario, so they're exercised as their own tests below instead of forced through this
+    // one shared arrange/verify pair.
+    override fun createPlayAudio() = RestCallDetailsAction.PlayAudio("a.wav")
+
+    override suspend fun verifyPlayAudio(state: RestCallDetailsState) {
         verify(exactly = 1) { audioPlayer.play("a.wav") }
         verify(exactly = 0) { audioPlayer.pause() }
+    }
+
+    override fun createSeekAudio() = RestCallDetailsAction.SeekAudio(1500)
+
+    override suspend fun verifySeekAudio(state: RestCallDetailsState) {
+        verify(exactly = 1) { audioPlayer.seekTo(1500) }
+    }
+
+    override fun createLoadRestCallDetails() = RestCallDetailsAction.LoadRestCallDetails("call-9")
+
+    override suspend fun verifyLoadRestCallDetails(state: RestCallDetailsState) {
+        coVerify(exactly = 1) { loadRestCallDetailsUseCase.execute("call-9") }
+    }
+
+    override fun createShowImage() = RestCallDetailsAction.ShowImage("a.png")
+
+    override suspend fun verifyShowImage(state: RestCallDetailsState) {
+        assertThat(awaitEffect()).isEqualTo(RestCallDetailsEffect.ShowImage("a.png"))
+    }
+
+    override fun createShowVideo() = RestCallDetailsAction.ShowVideo("a.mp4")
+
+    override suspend fun verifyShowVideo(state: RestCallDetailsState) {
+        assertThat(awaitEffect()).isEqualTo(RestCallDetailsEffect.ShowVideo("a.mp4"))
+    }
+
+    override fun createShowPdf() = RestCallDetailsAction.ShowPdf("a.pdf")
+
+    override suspend fun verifyShowPdf(state: RestCallDetailsState) {
+        assertThat(awaitEffect()).isEqualTo(RestCallDetailsEffect.ShowPdf("a.pdf"))
     }
 
     @Test
     fun `PlayAudio pauses when the same file is already playing`() = runTest(dispatcher) {
         audioState.value = AudioPlaybackState(filePath = "a.wav", isPlaying = true)
-        val vm = viewModel()
 
-        vm.dispatch(RestCallDetailsAction.PlayAudio("a.wav"))
+        viewModel.dispatch(RestCallDetailsAction.PlayAudio("a.wav"))
 
         verify(exactly = 1) { audioPlayer.pause() }
         verify(exactly = 0) { audioPlayer.play(any()) }
@@ -156,63 +123,66 @@ class RestCallDetailsViewModelTest {
     @Test
     fun `PlayAudio switches tracks instead of pausing when a different file is requested`() = runTest(dispatcher) {
         audioState.value = AudioPlaybackState(filePath = "a.wav", isPlaying = true)
-        val vm = viewModel()
 
-        vm.dispatch(RestCallDetailsAction.PlayAudio("b.wav"))
+        viewModel.dispatch(RestCallDetailsAction.PlayAudio("b.wav"))
 
         verify(exactly = 1) { audioPlayer.play("b.wav") }
         verify(exactly = 0) { audioPlayer.pause() }
     }
 
     @Test
-    fun `SeekAudio forwards the position to the audio player`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.dispatch(RestCallDetailsAction.SeekAudio(1500))
-
-        verify(exactly = 1) { audioPlayer.seekTo(1500) }
-    }
-
-    @Test
-    fun `ShowImage, ShowVideo and ShowPdf each emit their matching effect`() = runTest(dispatcher) {
-        val vm = viewModel()
-
-        vm.effects.test {
-            vm.dispatch(RestCallDetailsAction.ShowImage("a.png"))
-            assertThat(awaitItem()).isEqualTo(RestCallDetailsEffect.ShowImage("a.png"))
-
-            vm.dispatch(RestCallDetailsAction.ShowVideo("a.mp4"))
-            assertThat(awaitItem()).isEqualTo(RestCallDetailsEffect.ShowVideo("a.mp4"))
-
-            vm.dispatch(RestCallDetailsAction.ShowPdf("a.pdf"))
-            assertThat(awaitItem()).isEqualTo(RestCallDetailsEffect.ShowPdf("a.pdf"))
-        }
-    }
-
-    @Test
-    fun `LoadRestCallDetails delegates to the use case with the requested id`() = runTest(dispatcher) {
-        // wrappedRequest hops onto the real Dispatchers.IO, so waiting on the test scheduler
-        // alone can't observe it - a plain latch gives a dispatcher-agnostic sync point instead.
-        val invoked = CountDownLatch(1)
-        coEvery { loadRestCallDetailsUseCase.execute(any()) } coAnswers { invoked.countDown() }
-
-        val vm = viewModel()
-        vm.dispatch(RestCallDetailsAction.LoadRestCallDetails("call-9"))
-
-        assertThat(invoked.await(2, TimeUnit.SECONDS)).isTrue()
-        coVerify(exactly = 1) { loadRestCallDetailsUseCase.execute("call-9") }
-    }
-
-    @Test
-    fun `onCleared pauses (not releases) the shared audio player`() = runTest(dispatcher) {
+    fun `onCleared pauses (not releases) the shared audio player`() {
         // audioPlayer is a shared singleton also used by ChatDetailsViewModel - onCleared must
         // not release it, since a different, still-visible details screen might own it.
-        val vm = viewModel()
-
-        vm.callOnCleared()
+        viewModel.callOnCleared()
 
         verify(exactly = 1) { audioPlayer.pause() }
         verify(exactly = 0) { audioPlayer.release() }
+    }
+
+    /**
+     * [RestCallDetailsViewModel] derives part of its state from continuously collecting
+     * [LoadRestCallDetailsUseCase.restCallDetails] in `init {}`, started the moment it's
+     * constructed - the generated base's own `loadRestCallDetailsUseCase` mock has no override
+     * hook to control what that flow emits before construction, so this one test builds its own
+     * instance instead of using the inherited [viewModel].
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `mirrors the use case's call and the audio player's playback state`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            runTest(dispatcher) {
+                val restCallDetailsFlow = MutableStateFlow<GiraffeRestCall?>(null)
+                val ownAudioState = MutableStateFlow(AudioPlaybackState())
+                val ownLoadRestCallDetailsUseCase = mockk<LoadRestCallDetailsUseCase>(relaxed = true) {
+                    every { restCallDetails } returns restCallDetailsFlow
+                }
+                val ownAudioPlayer = mockk<AudioPlayer>(relaxed = true) {
+                    every { state } returns ownAudioState
+                }
+                val vm = RestCallDetailsViewModel(ownLoadRestCallDetailsUseCase, ownAudioPlayer)
+
+                restCallDetailsFlow.value = GiraffeRestCall(
+                    id = "call-1",
+                    url = "host/path",
+                    httpMethod = "GET",
+                    timestamp = 1L,
+                    status = GiraffeChatStatus.Ok,
+                    httpStatusCode = 200,
+                    headers = emptyList(),
+                    messages = emptyList(),
+                )
+                assertThat(vm.state.value.call?.id).isEqualTo("call-1")
+
+                ownAudioState.value = AudioPlaybackState(filePath = "a.wav", isPlaying = true)
+                assertThat(vm.state.value.audioPlayback.filePath).isEqualTo("a.wav")
+                assertThat(vm.state.value.audioPlayback.isPlaying).isTrue()
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }
 

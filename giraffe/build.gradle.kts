@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.ksp)
     id("maven-publish")
     id("signing")
-    alias(libs.plugins.jreleaser)
+    alias(libs.plugins.androidunit)
 }
 
 group = "io.github.eugenprog"

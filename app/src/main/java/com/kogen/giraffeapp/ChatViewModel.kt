@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kz.evko.kogen_di.annotations.KoGenViewModel
+import com.kogen.androidunit.annotations.KoGenUnit
 
 data class ChatUiState(
     val serverHost: String = "192.168.1.102",
@@ -31,6 +32,7 @@ data class MessageItem(
 )
 
 @KoGenViewModel
+@KoGenUnit
 class ChatViewModel(private val chatClient: ChatClient) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())

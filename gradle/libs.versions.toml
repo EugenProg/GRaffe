@@ -12,7 +12,8 @@ protobufPlugin = "0.10.0"
 coroutines = "1.11.0"
 ksp = "2.1.21-2.0.2"
 kogenDi = "1.0.8"
-androidArc = "1.0.1"
+androidArc = "1.0.2"
+androidUnit = "1.0.1"
 constraintLayout = "2.2.1"
 composeBom = "2024.12.01"
 activityCompose = "1.9.3"
@@ -92,3 +93,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 jreleaser = { id = "org.jreleaser", version.ref = "jreleaser" }
+androidunit = { id = "io.github.eugenprog.androidunit", version.ref = "androidUnit" }
